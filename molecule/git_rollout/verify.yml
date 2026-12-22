@@ -1,0 +1,20 @@
+---
+- name: Verify
+  hosts: all
+
+  tasks:
+    - name: Check checkout of the repository
+      ansible.builtin.stat:
+        path: /srv/git_rollout_checkout/README
+      register: checkout_readme
+
+    - name: Read user of the post command
+      ansible.builtin.slurp:
+        path: /tmp/git_rollout_post_user
+      register: post_user
+
+    - name: Assert checkout exists and post command ran as become_user
+      ansible.builtin.assert:
+        that:
+          - checkout_readme.stat.exists
+          - (post_user.content | b64decode | trim) == 'nobody'

@@ -2,6 +2,18 @@
 - name: Converge
   hosts: all
 
+  vars:
+    # like hosts with a non-root SSH login user (ansible_user + ansible_become)
+    ansible_become: true
+    git_rollout_instances:
+      - name: molecule
+        repo: /srv/git_rollout_source.git
+        dir: /srv/git_rollout_checkout
+        post_commands:
+          # without explicit become, become_user has to be used
+          - command: sh -c 'id -un > /tmp/git_rollout_post_user'
+            become_user: nobody
+
   pre_tasks:
     - name: Update apt cache.
       ansible.builtin.apt:
@@ -9,10 +21,22 @@
         cache_valid_time: 600
       changed_when: false
 
-    - name: Install cron.
+    - name: Install git.
       ansible.builtin.apt:
         name: git
         state: present
+
+    - name: Create source repository with one commit
+      ansible.builtin.shell: |
+        set -e
+        git init -q /srv/git_rollout_work
+        cd /srv/git_rollout_work
+        echo test > README
+        git add README
+        git -c user.name=molecule -c user.email=molecule@example.invalid commit -q -m init
+        git clone -q --bare /srv/git_rollout_work /srv/git_rollout_source.git
+      args:
+        creates: /srv/git_rollout_source.git
 
   roles:
     - role: alphanodes.tasks.git_rollout

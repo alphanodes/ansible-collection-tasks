@@ -2,7 +2,8 @@
 
 - name: Run post commands - {{ instance.name }}
   ansible.builtin.command: '{{ item.command }}'
-  become: "{{ item.become | default(false) }}"
+  # without explicit become, follow the connection (root on hosts with a non-root SSH login user)
+  become: "{{ item.become | default(ansible_become | default(false)) }}"
   become_user: '{{ item.become_user | default(omit) }}'
   args:
     chdir: '{{ item.chdir | default(omit) }}'
